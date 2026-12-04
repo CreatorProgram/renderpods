@@ -44,7 +44,8 @@ async def admin_edit(m: Message):
     src = m.reply_to_message
     if not (src.from_user and src.from_user.is_bot and src.reply_markup):
         return
-    await src.edit_text(m.text, reply_markup=src.reply_markup)
+        head = (src.text or "").split("\n\n", 1)[0]
+    await src.edit_text(f"{head}\n\n{m.text}", reply_markup=src.reply_markup)
     try:
         await m.delete()
     except Exception:
@@ -58,7 +59,7 @@ async def moderate(cb: CallbackQuery, bot: Bot):
 
     action, uid = cb.data.split(":")
     uid = int(uid)
-    text = cb.message.text or ""
+    text = (cb.message.text or "").split("\n\n", 1)[-1]
 
     if action == "help":
         return await cb.answer(
@@ -107,7 +108,13 @@ async def submit(m: Message, bot: Bot):
         return await m.answer(f"Подожди ещё {int(wait)} сек. перед следующим сообщением.")
     _last_sent[m.from_user.id] = now
 
-    await bot.send_message(ADMIN_CHAT_ID, m.text, reply_markup=mod_keyboard(m.from_user.id))
+        u = m.from_user
+    who = f"@{u.username}" if u.username else f"без юзернейма (ID {u.id})"
+    await bot.send_message(
+        ADMIN_CHAT_ID,
+        f"От: {who}\n\n{m.text}",
+        reply_markup=mod_keyboard(m.from_user.id),
+    )
     await m.answer("Отправлено на модерацию ✅")
 
 
