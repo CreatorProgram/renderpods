@@ -15,7 +15,7 @@ from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_applicati
 
 logging.basicConfig(level=logging.INFO)
 
-TOKEN = os.environ["9133290576:AAHYScFmJu12VDcTyEUElMRy1Ed4AWuLJz8"]
+TOKEN = os.environ["BOT_TOKEN"]
 CHANNEL_ID = os.environ["-1005996232477"]
 ADMIN_CHAT_ID = int(os.environ["8549910640"])
 SECRET = os.environ.get("4512401524Az", "change-me")
