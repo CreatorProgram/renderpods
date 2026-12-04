@@ -1,17 +1,3 @@
-"""
-«Подслушано»-бот: люди пишут боту -> сообщение прилетает тебе с кнопками ->
-ты публикуешь / правишь / отклоняешь -> пост уходит в канал.
-
-Бот БЕЗ базы данных: текст заявки хранится в самом сообщении у админа,
-поэтому его не страшно перезапускать/усыплять на бесплатном хостинге.
-
-Переменные окружения:
-  BOT_TOKEN       токен от @BotFather
-  CHANNEL_ID      @username канала или -100xxxxxxxxxx
-  ADMIN_CHAT_ID   твой Telegram ID (или ID группы модераторов)
-  WEBHOOK_SECRET  любая строка из букв/цифр/_/-
-  RENDER_EXTERNAL_URL  Render подставляет сам (или задай BASE_URL вручную)
-"""
 import os
 import time
 import logging
@@ -36,8 +22,8 @@ SECRET = os.environ.get("4512401524Az", "change-me")
 BASE_URL = (os.environ.get("BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL", "")).rstrip("/")
 WEBHOOK_PATH = "/webhook"
 
-MAX_LEN = 3500          # лимит Telegram 4096, оставляем запас
-COOLDOWN_SEC = 60       # антиспам: одно сообщение в минуту с человека
+MAX_LEN = 3500
+COOLDOWN_SEC = 60
 _last_sent: dict[int, float] = {}
 
 router = Router()
@@ -53,11 +39,8 @@ def mod_keyboard(uid: int) -> InlineKeyboardMarkup:
     ])
 
 
-# ---------- админская часть ----------
-
 @router.message(F.chat.id == ADMIN_CHAT_ID, F.reply_to_message, F.text)
 async def admin_edit(m: Message):
-    """Ответь (reply) на сообщение с кнопками новым текстом — заявка перепишется."""
     src = m.reply_to_message
     if not (src.from_user and src.from_user.is_bot and src.reply_markup):
         return
@@ -92,23 +75,17 @@ async def moderate(cb: CallbackQuery, bot: Bot):
         await cb.message.edit_text(text + "\n\n❌ Отклонено", reply_markup=None)
         note = "❌ Твоё сообщение не прошло модерацию."
 
-    try:  # человек мог заблокировать бота — это нормально
+    try:
         await bot.send_message(uid, note)
     except Exception:
         pass
     await cb.answer("Готово")
 
 
-@router.message(F.chat.id == ADMIN_CHAT_ID)
-async def admin_other(m: Message):
-    if m.text and m.text.startswith("/start"):
-        await m.answer("Ты админ. Заявки будут приходить сюда с кнопками.")
-
-
-# ---------- пользовательская часть ----------
-
 @router.message(CommandStart())
 async def start(m: Message):
+    if m.chat.id == ADMIN_CHAT_ID:
+        return await m.answer("Ты админ. Заявки будут приходить сюда с кнопками.")
     await m.answer(
         "Привет! Отправь сюда текст — после проверки он анонимно появится в канале. "
         "Твой ник никому не показывается."
@@ -117,6 +94,8 @@ async def start(m: Message):
 
 @router.message(F.chat.type == "private")
 async def submit(m: Message, bot: Bot):
+    if m.chat.id == ADMIN_CHAT_ID:
+        return
     if not m.text:
         return await m.answer("Принимаю только текст 🙂")
     if len(m.text) > MAX_LEN:
@@ -132,8 +111,6 @@ async def submit(m: Message, bot: Bot):
     await m.answer("Отправлено на модерацию ✅")
 
 
-# ---------- запуск (webhook) ----------
-
 async def on_startup(bot: Bot):
     await bot.set_webhook(f"{BASE_URL}{WEBHOOK_PATH}", secret_token=SECRET)
 
@@ -145,7 +122,7 @@ def main():
     dp.startup.register(on_startup)
 
     app = web.Application()
-    app.router.add_get("/", lambda r: web.Response(text="ok"))  # для пингов
+    app.router.add_get("/", lambda r: web.Response(text="ok"))
     SimpleRequestHandler(dispatcher=dp, bot=bot, secret_token=SECRET).register(app, path=WEBHOOK_PATH)
     setup_application(app, dp, bot=bot)
     web.run_app(app, host="0.0.0.0", port=int(os.getenv("PORT", "10000")))
