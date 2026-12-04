@@ -44,7 +44,7 @@ async def admin_edit(m: Message):
     src = m.reply_to_message
     if not (src.from_user and src.from_user.is_bot and src.reply_markup):
         return
-        head = (src.text or "").split("\n\n", 1)[0]
+    head = (src.text or "").split("\n\n", 1)[0]
     await src.edit_text(f"{head}\n\n{m.text}", reply_markup=src.reply_markup)
     try:
         await m.delete()
@@ -59,7 +59,8 @@ async def moderate(cb: CallbackQuery, bot: Bot):
 
     action, uid = cb.data.split(":")
     uid = int(uid)
-    text = (cb.message.text or "").split("\n\n", 1)[-1]
+    full = cb.message.text or ""
+    body = full.split("\n\n", 1)[-1]
 
     if action == "help":
         return await cb.answer(
@@ -69,11 +70,11 @@ async def moderate(cb: CallbackQuery, bot: Bot):
         )
 
     if action == "ok":
-        await bot.send_message(CHANNEL_ID, text)
-        await cb.message.edit_text(text + "\n\n✅ Опубликовано", reply_markup=None)
+        await bot.send_message(CHANNEL_ID, body)
+        await cb.message.edit_text(full + "\n\n✅ Опубликовано", reply_markup=None)
         note = "✅ Твоё сообщение опубликовано в канале."
     else:
-        await cb.message.edit_text(text + "\n\n❌ Отклонено", reply_markup=None)
+        await cb.message.edit_text(full + "\n\n❌ Отклонено", reply_markup=None)
         note = "❌ Твоё сообщение не прошло модерацию."
 
     try:
@@ -108,12 +109,12 @@ async def submit(m: Message, bot: Bot):
         return await m.answer(f"Подожди ещё {int(wait)} сек. перед следующим сообщением.")
     _last_sent[m.from_user.id] = now
 
-        u = m.from_user
+    u = m.from_user
     who = f"@{u.username}" if u.username else f"без юзернейма (ID {u.id})"
     await bot.send_message(
         ADMIN_CHAT_ID,
         f"От: {who}\n\n{m.text}",
-        reply_markup=mod_keyboard(m.from_user.id),
+        reply_markup=mod_keyboard(u.id),
     )
     await m.answer("Отправлено на модерацию ✅")
 
