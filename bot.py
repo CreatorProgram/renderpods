@@ -29,8 +29,10 @@ from aiogram.webhook.aiohttp_server import SimpleRequestHandler, setup_applicati
 
 logging.basicConfig(level=logging.INFO)
 
+TOKEN = os.environ["9133290576:AAHYScFmJu12VDcTyEUElMRy1Ed4AWuLJz8"]
+CHANNEL_ID = os.environ["-1005996232477"]
 ADMIN_CHAT_ID = int(os.environ["8549910640"])
-SECRET = os.environ.get("WEBHOOK_SECRET", "change-me")
+SECRET = os.environ.get("4512401524Az", "change-me")
 BASE_URL = (os.environ.get("BASE_URL") or os.environ.get("RENDER_EXTERNAL_URL", "")).rstrip("/")
 WEBHOOK_PATH = "/webhook"
 
